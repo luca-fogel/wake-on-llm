@@ -1,5 +1,7 @@
 # wake-on-llm — turn a big local model on from anywhere
 
+[![CI](https://github.com/luca-fogel/wake-on-llm/actions/workflows/ci.yml/badge.svg)](https://github.com/luca-fogel/wake-on-llm/actions/workflows/ci.yml)
+
 Two pieces that let you power a large local model on and off from your phone on
 the other side of the world, over Tailscale. Built for a 72B; the model is a
 config value (`LOCALAI_MODEL`), and the Mac it runs on now serves a 27B.
@@ -20,6 +22,29 @@ cosmetics. Read them as the historical name of the same thing.
 | **QwenMenu.app** | Mac | menu bar icon — status at a glance, one click to toggle |
 | **qwen-control** | Mac | LaunchAgent on the Mac's Tailscale IP, `:8121` — does the things only a local process can |
 | **qwen-remote** | Pi | the page you actually open from abroad, `:8463` on the tailnet — **not in this repo** (see [The Pi side](#the-pi-side)) |
+
+## Architecture
+
+```mermaid
+flowchart TB
+  phone["phone"]
+
+  subgraph pi["Pi — always on"]
+    remote["qwen-remote :8463"]
+  end
+
+  subgraph mac["Mac"]
+    menu["QwenMenu.app"]
+    agent["qwen-control :8121"]
+    localai["LocalAI"]
+  end
+
+  phone -->|"Tailscale"| remote
+  remote -->|"tailnet"| agent
+  remote -.->|"best-effort Wake-on-LAN"| mac
+  menu -->|"loopback"| agent
+  agent --> localai
+```
 
 ## Why the Pi is in the loop at all
 
